@@ -31,10 +31,46 @@ This application follows Reddit's Data API Terms and Responsible Builder Policy:
 
 ## Planned Architecture
 
-1. **Collector:** Lightweight scheduled poller querying combined Reddit API endpoints and public event/festival calendars.
-2. **Classifier:** In-memory categorization of incoming public posts/comments into topic/type buckets.
-3. **Aggregator & Storage:** Time-series database storing only aggregated counters and trend metrics.
-4. **Web Dashboard:** Free public frontend displaying near real-time and historical community trend charts.
+1. **Collector (`reddit_client.py` / `poller.py`):** Lightweight scheduled poller querying combined Reddit API endpoints (`/r/Hellfest+Metalleux+Wacken+downloadfestival/new` and `/comments`) with OAuth2 read-only credentials and strict `X-Ratelimit-*` handling.
+2. **Transient Classifier (`classifier.py`):** In-memory categorization of incoming public posts/comments into topic/type buckets (`news`, `interview`, `question`, `tour`, `festival`, `discussion`). Raw text is immediately discarded.
+3. **Aggregated Storage (`storage.py`):** Local SQLite database storing only hourly aggregated counters and trend metrics (zero raw user text or usernames).
+4. **Web Dashboard (`server.py` / `web/index.html`):** Free public frontend receiving near real-time updates via Server-Sent Events (SSE).
+
+## Quickstart (Zero External Dependencies)
+
+Requires **Python 3.10+** (standard library only).
+
+### 1. Run in Demo Mode (no token required)
+
+```bash
+python3 run.py --demo
+```
+
+Open `http://127.0.0.1:8080` in your browser to preview the dashboard with simulated live events.
+
+### 2. Connect Your Reddit OAuth2 Credentials
+
+Once Reddit approves API access:
+
+```bash
+cp .env.example .env
+```
+
+Fill in either:
+- `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET` *(recommended — automatic OAuth2 app-only Bearer token refresh)*, or
+- `REDDIT_ACCESS_TOKEN` *(direct pre-issued Bearer token)*
+
+Update `REDDIT_USER_AGENT` with your compliant User-Agent string, then start:
+
+```bash
+python3 run.py
+```
+
+### 3. Run Tests
+
+```bash
+python3 -m unittest discover -s tests -v
+```
 
 ## License
 
